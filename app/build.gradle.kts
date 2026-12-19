@@ -32,6 +32,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.2")
+    implementation("androidx.core:core-ktx:1.13.1")
 
     // مكتبة حساب المواقيت (مفتوحة المصدر، بدون إنترنت وبدون خدمات Google)
     implementation("com.batoulapps.adhan:adhan:1.2.1")

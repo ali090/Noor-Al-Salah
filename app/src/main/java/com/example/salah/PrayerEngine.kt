@@ -5,8 +5,14 @@ import com.batoulapps.adhan.Coordinates
 import com.batoulapps.adhan.Madhab
 import com.batoulapps.adhan.PrayerTimes
 import com.batoulapps.adhan.data.DateComponents
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
+import java.util.Locale
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** مدينة بإحداثياتها (تقريبية، تكفي لحساب المواقيت). */
 data class City(val name: String, val lat: Double, val lon: Double)
@@ -93,4 +99,45 @@ fun nextPrayer(
     today.firstOrNull { it.time.after(now) }?.let { return it }
     val cal = Calendar.getInstance().apply { time = now; add(Calendar.DAY_OF_YEAR, 1) }
     return prayersFor(city, method, hanafi, cal.time, fajrAngle, ishaAngle, adj).first()
+}
+
+/** نفس الدوال لكن تأخذ الإعدادات المحفوظة مباشرة (تستخدمها الواجهة والويدجت والتنبيه). */
+fun prayersFor(s: Settings, day: Date): List<PrayerRow> {
+    val p = s.place()
+    return prayersFor(p, s.method, s.hanafi, day, s.fajrAngle.toDouble(), s.ishaAngle.toDouble(), s.adj.toIntArray())
+}
+
+fun nextPrayer(s: Settings, now: Date, today: List<PrayerRow>): PrayerRow {
+    val p = s.place()
+    return nextPrayer(
+        p, s.method, s.hanafi, now, today,
+        s.fajrAngle.toDouble(), s.ishaAngle.toDouble(), s.adj.toIntArray(),
+    )
+}
+
+/** مثال: 05:39 ص */
+fun formatTime(d: Date): String {
+    val cal = Calendar.getInstance().apply { time = d }
+    val suffix = if (cal.get(Calendar.HOUR_OF_DAY) < 12) "ص" else "م"
+    return "${SimpleDateFormat("hh:mm", Locale.ENGLISH).format(d)} $suffix"
+}
+
+/** المسافة بالكيلومتر بين نقطتين (معادلة haversine). */
+fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val r = 6371.0
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLon = Math.toRadians(lon2 - lon1)
+    val a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+    return 2 * r * asin(sqrt(a))
+}
+
+/** اسم لطيف للموقع: "موقعي (قرب دهوك)" إذا كانت أقرب مدينة بالقائمة ضمن 60 كم. */
+fun placeLabel(lat: Double, lon: Double): String {
+    val near = IRAQ_CITIES.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) }
+    return if (near != null && distanceKm(lat, lon, near.lat, near.lon) < 60) {
+        "موقعي (قرب ${near.name})"
+    } else {
+        "موقعي"
+    }
 }
