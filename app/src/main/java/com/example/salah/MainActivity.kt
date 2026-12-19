@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +27,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -96,16 +98,35 @@ fun App() {
         PrayerWidget.updateAll(context)
     }
 
-    if (screen == "settings") {
-        BackHandler { screen = "home" }
-        SettingsScreen(settings, update) { screen = "home" }
-    } else {
-        HomeScreen(settings) { screen = "settings" }
+    // شريط سفلي: المواقيت | الإعدادات
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = screen == "home",
+                    onClick = { screen = "home" },
+                    icon = { Text("🕌", fontSize = 22.sp) },
+                    label = { Text("المواقيت") },
+                )
+                NavigationBarItem(
+                    selected = screen == "settings",
+                    onClick = { screen = "settings" },
+                    icon = { Text("⚙️", fontSize = 22.sp) },
+                    label = { Text("الإعدادات") },
+                )
+            }
+        },
+    ) { inner ->
+        if (screen == "settings") {
+            SettingsScreen(settings, update, Modifier.padding(inner))
+        } else {
+            HomeScreen(settings, Modifier.padding(inner))
+        }
     }
 }
 
 @Composable
-fun HomeScreen(s: Settings, onSettings: () -> Unit) {
+fun HomeScreen(s: Settings, modifier: Modifier = Modifier) {
     // ساعة تتحدث كل ثانية
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
@@ -121,21 +142,14 @@ fun HomeScreen(s: Settings, onSettings: () -> Unit) {
     val next = nextPrayer(s, now, today)
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .background(MaterialTheme.colorScheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text("📍 ${s.place().name}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = onSettings) { Text("⚙️ الإعدادات") }
-        }
+        Text("📍 ${s.place().name}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
 
         // بطاقة الصلاة القادمة
         Card(
@@ -184,6 +198,9 @@ fun HomeScreen(s: Settings, onSettings: () -> Unit) {
                 }
             }
         }
+
+        // رقم الإصدار: إذا ما شفته يعني التطبيق المثبّت نسخة قديمة
+        Text("الإصدار 0.2 · المرحلة 2", fontSize = 12.sp)
     }
 }
 
@@ -199,7 +216,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-fun SettingsScreen(s: Settings, update: (Settings) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(s: Settings, update: (Settings) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var status by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
@@ -239,21 +256,14 @@ fun SettingsScreen(s: Settings, update: (Settings) -> Unit, onBack: () -> Unit) 
     }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .background(MaterialTheme.colorScheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text("الإعدادات", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = onBack) { Text("رجوع") }
-        }
+        Text("الإعدادات", fontSize = 26.sp, fontWeight = FontWeight.Bold)
         if (status.isNotEmpty()) Text(status, color = MaterialTheme.colorScheme.error)
 
         // ===== الموقع =====
