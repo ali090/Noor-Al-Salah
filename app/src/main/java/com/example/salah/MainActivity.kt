@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,6 +78,8 @@ fun SalahScreen() {
     var city by rememberSaveable { mutableStateOf(IRAQ_CITIES.first().name) }
     var methodName by rememberSaveable { mutableStateOf(Method.MWL.name) }
     var hanafi by rememberSaveable { mutableStateOf(false) }
+    var fajrAngle by rememberSaveable { mutableStateOf(18.5f) }
+    var ishaAngle by rememberSaveable { mutableStateOf(17f) }
     var menuOpen by remember { mutableStateOf(false) }
 
     // ساعة تتحدث كل ثانية
@@ -93,10 +96,12 @@ fun SalahScreen() {
     val dayKey = dayFmt.format(now)
 
     // نعيد حساب مواقيت اليوم فقط إذا تغير شي (مدينة/طريقة/مذهب/يوم)
-    val today = remember(selectedCity, method, hanafi, dayKey) {
-        prayersFor(selectedCity, method, hanafi, now)
+    val today = remember(selectedCity, method, hanafi, dayKey, fajrAngle, ishaAngle) {
+        prayersFor(selectedCity, method, hanafi, now, fajrAngle.toDouble(), ishaAngle.toDouble())
     }
-    val next = nextPrayer(selectedCity, method, hanafi, now, today)
+    val next = nextPrayer(
+        selectedCity, method, hanafi, now, today, fajrAngle.toDouble(), ishaAngle.toDouble(),
+    )
 
     Column(
         modifier = Modifier
@@ -181,6 +186,12 @@ fun SalahScreen() {
                     label = { Text(m.label) },
                 )
             }
+        }
+        if (method == Method.CUSTOM) {
+            Text("زاوية الفجر: %.1f°".format(fajrAngle))
+            Slider(value = fajrAngle, onValueChange = { fajrAngle = Math.round(it * 10) / 10f }, valueRange = 15f..20f)
+            Text("زاوية العشاء: %.1f°".format(ishaAngle))
+            Slider(value = ishaAngle, onValueChange = { ishaAngle = Math.round(it * 10) / 10f }, valueRange = 15f..20f)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

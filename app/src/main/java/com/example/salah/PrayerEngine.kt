@@ -44,15 +44,24 @@ enum class Method(val label: String, val adhan: CalculationMethod) {
     MWL("رابطة العالم الإسلامي", CalculationMethod.MUSLIM_WORLD_LEAGUE),
     UMM_AL_QURA("أم القرى", CalculationMethod.UMM_AL_QURA),
     EGYPTIAN("الهيئة المصرية", CalculationMethod.EGYPTIAN),
+    CUSTOM("مخصص", CalculationMethod.OTHER),
 }
 
 /** صلاة واحدة: اسمها ووقتها. */
 data class PrayerRow(val name: String, val time: Date)
 
 /** حساب مواقيت يوم كامل لمدينة. */
-fun prayersFor(city: City, method: Method, hanafi: Boolean, day: Date): List<PrayerRow> {
+fun prayersFor(
+    city: City, method: Method, hanafi: Boolean, day: Date,
+    fajrAngle: Double = 18.0, ishaAngle: Double = 17.0,
+): List<PrayerRow> {
     val params = method.adhan.parameters
     params.madhab = if (hanafi) Madhab.HANAFI else Madhab.SHAFI
+    if (method == Method.CUSTOM) {
+        // الزاوية = انخفاض الشمس تحت الأفق: كل ما كبرت زاوية الفجر صار الفجر أبكر
+        params.fajrAngle = fajrAngle
+        params.ishaAngle = ishaAngle
+    }
     val t = PrayerTimes(Coordinates(city.lat, city.lon), DateComponents.from(day), params)
     return listOf(
         PrayerRow("الفجر", t.fajr),
@@ -70,8 +79,9 @@ fun prayersFor(city: City, method: Method, hanafi: Boolean, day: Date): List<Pra
  */
 fun nextPrayer(
     city: City, method: Method, hanafi: Boolean, now: Date, today: List<PrayerRow>,
+    fajrAngle: Double = 18.0, ishaAngle: Double = 17.0,
 ): PrayerRow {
     today.firstOrNull { it.time.after(now) }?.let { return it }
     val cal = Calendar.getInstance().apply { time = now; add(Calendar.DAY_OF_YEAR, 1) }
-    return prayersFor(city, method, hanafi, cal.time).first()
+    return prayersFor(city, method, hanafi, cal.time, fajrAngle, ishaAngle).first()
 }
