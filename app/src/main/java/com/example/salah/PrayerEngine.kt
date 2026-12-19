@@ -54,6 +54,7 @@ data class PrayerRow(val name: String, val time: Date)
 fun prayersFor(
     city: City, method: Method, hanafi: Boolean, day: Date,
     fajrAngle: Double = 18.0, ishaAngle: Double = 17.0,
+    adj: IntArray = IntArray(6), // دقائق: فجر، شروق، ظهر، عصر، مغرب، عشاء
 ): List<PrayerRow> {
     val params = method.adhan.parameters
     params.madhab = if (hanafi) Madhab.HANAFI else Madhab.SHAFI
@@ -61,6 +62,13 @@ fun prayersFor(
         // الزاوية = انخفاض الشمس تحت الأفق: كل ما كبرت زاوية الفجر صار الفجر أبكر
         params.fajrAngle = fajrAngle
         params.ishaAngle = ishaAngle
+        // تعديل ثابت بالدقائق لكل صلاة (بعض الجداول المحلية تضيف دقائق احتياط)
+        params.adjustments.fajr = adj[0]
+        params.adjustments.sunrise = adj[1]
+        params.adjustments.dhuhr = adj[2]
+        params.adjustments.asr = adj[3]
+        params.adjustments.maghrib = adj[4]
+        params.adjustments.isha = adj[5]
     }
     val t = PrayerTimes(Coordinates(city.lat, city.lon), DateComponents.from(day), params)
     return listOf(
@@ -80,8 +88,9 @@ fun prayersFor(
 fun nextPrayer(
     city: City, method: Method, hanafi: Boolean, now: Date, today: List<PrayerRow>,
     fajrAngle: Double = 18.0, ishaAngle: Double = 17.0,
+    adj: IntArray = IntArray(6),
 ): PrayerRow {
     today.firstOrNull { it.time.after(now) }?.let { return it }
     val cal = Calendar.getInstance().apply { time = now; add(Calendar.DAY_OF_YEAR, 1) }
-    return prayersFor(city, method, hanafi, cal.time, fajrAngle, ishaAngle).first()
+    return prayersFor(city, method, hanafi, cal.time, fajrAngle, ishaAngle, adj).first()
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -76,10 +77,12 @@ private fun formatCountdown(ms: Long): String {
 @Composable
 fun SalahScreen() {
     var city by rememberSaveable { mutableStateOf(IRAQ_CITIES.first().name) }
-    var methodName by rememberSaveable { mutableStateOf(Method.MWL.name) }
+    var methodName by rememberSaveable { mutableStateOf(Method.CUSTOM.name) }
     var hanafi by rememberSaveable { mutableStateOf(false) }
-    var fajrAngle by rememberSaveable { mutableStateOf(18.5f) }
-    var ishaAngle by rememberSaveable { mutableStateOf(17f) }
+    // قيم أولية مستنتجة لتطابق تطبيق نور الصلاة في دهوك (قابلة للتعديل)
+    var fajrAngle by rememberSaveable { mutableStateOf(18.8f) }
+    var ishaAngle by rememberSaveable { mutableStateOf(16.4f) }
+    var adj by rememberSaveable { mutableStateOf(intArrayOf(0, -2, 8, 8, 5, 0)) }
     var menuOpen by remember { mutableStateOf(false) }
 
     // ساعة تتحدث كل ثانية
@@ -96,16 +99,18 @@ fun SalahScreen() {
     val dayKey = dayFmt.format(now)
 
     // نعيد حساب مواقيت اليوم فقط إذا تغير شي (مدينة/طريقة/مذهب/يوم)
-    val today = remember(selectedCity, method, hanafi, dayKey, fajrAngle, ishaAngle) {
-        prayersFor(selectedCity, method, hanafi, now, fajrAngle.toDouble(), ishaAngle.toDouble())
+    val today = remember(selectedCity, method, hanafi, dayKey, fajrAngle, ishaAngle, adj.toList()) {
+        prayersFor(selectedCity, method, hanafi, now, fajrAngle.toDouble(), ishaAngle.toDouble(), adj)
     }
     val next = nextPrayer(
-        selectedCity, method, hanafi, now, today, fajrAngle.toDouble(), ishaAngle.toDouble(),
+        selectedCity, method, hanafi, now, today,
+        fajrAngle.toDouble(), ishaAngle.toDouble(), adj,
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .background(MaterialTheme.colorScheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -192,6 +197,19 @@ fun SalahScreen() {
             Slider(value = fajrAngle, onValueChange = { fajrAngle = Math.round(it * 10) / 10f }, valueRange = 15f..20f)
             Text("زاوية العشاء: %.1f°".format(ishaAngle))
             Slider(value = ishaAngle, onValueChange = { ishaAngle = Math.round(it * 10) / 10f }, valueRange = 15f..20f)
+            Text("تعديل بالدقائق لكل صلاة", fontWeight = FontWeight.Bold)
+            listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { i, label ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { adj = adj.copyOf().also { it[i] -= 1 } }) {
+                        Text("−", fontSize = 22.sp)
+                    }
+                    Text("%+d".format(adj[i]), modifier = Modifier.padding(horizontal = 8.dp))
+                    TextButton(onClick = { adj = adj.copyOf().also { it[i] += 1 } }) {
+                        Text("+", fontSize = 22.sp)
+                    }
+                }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
