@@ -17,6 +17,8 @@ data class Settings(
     // دقائق: فجر، شروق، ظهر، عصر، مغرب، عشاء
     val adj: List<Int> = listOf(0, -2, 8, 8, 5, 0),
     val notify: Boolean = false,
+    // إشعار دائم بشريط الإشعارات يعرض المواقيت والوقت المتبقي
+    val statusBar: Boolean = true,
 ) {
     /** المكان المستخدم للحساب: موقع GPS أو المدينة المختارة. */
     fun place(): City =
@@ -50,6 +52,7 @@ object Prefs {
             ishaAngle = p.getFloat("ishaAngle", d.ishaAngle),
             adj = adj,
             notify = p.getBoolean("notify", d.notify),
+            statusBar = p.getBoolean("statusBar", d.statusBar),
         )
     }
 
@@ -66,6 +69,7 @@ object Prefs {
             .putFloat("ishaAngle", s.ishaAngle)
             .putString("adj", s.adj.joinToString(","))
             .putBoolean("notify", s.notify)
+            .putBoolean("statusBar", s.statusBar)
             .apply()
     }
 }

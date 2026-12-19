@@ -33,8 +33,7 @@ class PrayerWidget : AppWidgetProvider() {
         private fun render(context: Context, manager: AppWidgetManager, id: Int) {
             val s = Prefs.load(context)
             val now = Date()
-            val rows = prayersFor(s, now)
-            val next = nextPrayer(s, now, rows)
+            val (rows, next) = rowsAndNext(s, now)
 
             val v = RemoteViews(context.packageName, R.layout.widget_prayer)
             v.setTextViewText(R.id.w_city, s.place().name)

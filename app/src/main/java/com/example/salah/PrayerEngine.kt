@@ -115,6 +115,23 @@ fun nextPrayer(s: Settings, now: Date, today: List<PrayerRow>): PrayerRow {
     )
 }
 
+/**
+ * الصفوف اللي تنعرض + الصلاة القادمة.
+ * إذا انتهت صلوات اليوم (بعد العشاء) نعرض مواقيت بكرة.
+ */
+fun rowsAndNext(s: Settings, now: Date): Pair<List<PrayerRow>, PrayerRow> {
+    var rows = prayersFor(s, now)
+    if (rows.last().time.before(now)) {
+        val cal = Calendar.getInstance().apply { time = now; add(Calendar.DAY_OF_YEAR, 1) }
+        rows = prayersFor(s, cal.time)
+    }
+    val next = rows.firstOrNull { it.time.after(now) } ?: rows.first()
+    return rows to next
+}
+
+/** مثال: 05:39 (بدون ص/م، للأماكن الضيقة) */
+fun formatShort(d: Date): String = SimpleDateFormat("hh:mm", Locale.ENGLISH).format(d)
+
 /** مثال: 05:39 ص */
 fun formatTime(d: Date): String {
     val cal = Calendar.getInstance().apply { time = d }

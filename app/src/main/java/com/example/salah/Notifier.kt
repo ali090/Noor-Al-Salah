@@ -11,6 +11,8 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import java.util.Calendar
 import java.util.Date
@@ -32,12 +34,13 @@ object PrayerNotifier {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val s = Prefs.load(c)
         am.cancel(alarmPending(c, ""))
-        if (!s.notify) return
+        refreshStatus(c, s)
+        if (!s.notify && !s.statusBar) return
 
         val now = Date()
         val today = prayersFor(s, now)
-        // الشروق ليس صلاة، فما له أذان
-        val upcoming = today.filter { it.name != "الشروق" }.firstOrNull { it.time.after(now) }
+        // نجدول لكل الأوقات الستة: الأذان للخمس فقط، والشروق لتحديث شريط الإشعارات
+        val upcoming = today.firstOrNull { it.time.after(now) }
             ?: run {
                 val cal = Calendar.getInstance().apply { time = now; add(Calendar.DAY_OF_YEAR, 1) }
                 prayersFor(s, cal.time).first()
@@ -51,6 +54,74 @@ object PrayerNotifier {
             AlarmManager.AlarmClockInfo(upcoming.time.time, open),
             alarmPending(c, upcoming.name),
         )
+    }
+
+    private const val STATUS_CHANNEL = "status_channel_v1"
+    private const val STATUS_ID = 2001
+    private val NAME_IDS = intArrayOf(
+        R.id.n_n0, R.id.n_n1, R.id.n_n2, R.id.n_n3, R.id.n_n4, R.id.n_n5,
+    )
+    private val TIME_IDS = intArrayOf(
+        R.id.n_t0, R.id.n_t1, R.id.n_t2, R.id.n_t3, R.id.n_t4, R.id.n_t5,
+    )
+
+    /**
+     * إشعار دائم يعرض مواقيت اليوم الستة والوقت المتبقي للصلاة القادمة.
+     * العدّاد (Chronometer) يتحدث لحاله كل ثانية بدون ما التطبيق يشتغل بالخلفية.
+     */
+    fun refreshStatus(c: Context, s: Settings = Prefs.load(c)) {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!s.statusBar) {
+            nm.cancel(STATUS_ID)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(STATUS_CHANNEL) == null) {
+            val ch = NotificationChannel(
+                STATUS_CHANNEL, "مواقيت الصلاة", NotificationManager.IMPORTANCE_LOW,
+            )
+            ch.description = "عرض مواقيت اليوم والوقت المتبقي بشريط الإشعارات"
+            ch.setShowBadge(false)
+            nm.createNotificationChannel(ch)
+        }
+
+        val now = Date()
+        val (rows, next) = rowsAndNext(s, now)
+        val green = 0xFF2E9E6B.toInt()
+
+        val v = RemoteViews(c.packageName, R.layout.notif_prayer)
+        v.setTextViewText(R.id.n_title, "${next.name} بعد")
+        v.setChronometerCountDown(R.id.n_chrono, true)
+        v.setChronometer(
+            R.id.n_chrono,
+            SystemClock.elapsedRealtime() + (next.time.time - now.time),
+            null,
+            true,
+        )
+        v.setTextViewText(R.id.n_city, s.place().name)
+        rows.forEachIndexed { i, r ->
+            v.setTextViewText(NAME_IDS[i], r.name)
+            v.setTextViewText(TIME_IDS[i], formatShort(r.time))
+            if (r == next) {
+                v.setTextColor(NAME_IDS[i], green)
+                v.setTextColor(TIME_IDS[i], green)
+            }
+        }
+
+        val open = PendingIntent.getActivity(
+            c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(c, STATUS_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setCustomContentView(v)
+            .setCustomBigContentView(v)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(open)
+            .build()
+        nm.notify(STATUS_ID, n)
     }
 
     fun show(c: Context, name: String, test: Boolean = false) {
@@ -100,7 +171,10 @@ object PrayerNotifier {
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val name = intent.getStringExtra("name").orEmpty()
-        if (name.isNotEmpty() && Prefs.load(context).notify) PrayerNotifier.show(context, name)
+        // الشروق ليس صلاة: يحدّث الإشعار الدائم فقط بدون أذان
+        if (name.isNotEmpty() && name != "الشروق" && Prefs.load(context).notify) {
+            PrayerNotifier.show(context, name)
+        }
         PrayerNotifier.scheduleNext(context)
         PrayerWidget.updateAll(context)
     }

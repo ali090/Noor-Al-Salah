@@ -200,7 +200,7 @@ fun HomeScreen(s: Settings, modifier: Modifier = Modifier) {
         }
 
         // رقم الإصدار: إذا ما شفته يعني التطبيق المثبّت نسخة قديمة
-        Text("الإصدار 0.2 · المرحلة 2", fontSize = 12.sp)
+        Text("الإصدار 0.3", fontSize = 12.sp)
     }
 }
 
@@ -245,6 +245,14 @@ fun SettingsScreen(s: Settings, update: (Settings) -> Unit, modifier: Modifier =
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { result ->
         if (result.values.any { it }) doFetch() else status = "ما انمنحت صلاحية الموقع"
+    }
+
+    // --- إذن الإشعارات للشريط الدائم ---
+    val statusLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) update(s.copy(statusBar = true))
+        else status = "بدون صلاحية الإشعارات ما راح تظهر المواقيت بالشريط"
     }
 
     // --- الإشعارات ---
@@ -303,7 +311,26 @@ fun SettingsScreen(s: Settings, update: (Settings) -> Unit, modifier: Modifier =
         }
 
         // ===== الأذان =====
-        SectionTitle("إشعار الأذان")
+        SectionTitle("الإشعارات")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("عرض المواقيت بشريط الإشعارات", modifier = Modifier.weight(1f))
+            Switch(
+                checked = s.statusBar,
+                onCheckedChange = { on ->
+                    if (!on) {
+                        update(s.copy(statusBar = false))
+                    } else if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.POST_NOTIFICATIONS,
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        statusLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        update(s.copy(statusBar = true))
+                    }
+                },
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("تنبيه عند دخول وقت الصلاة", modifier = Modifier.weight(1f))
             Switch(
