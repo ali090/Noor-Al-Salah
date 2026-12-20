@@ -42,7 +42,7 @@ class PrayerWidget : AppWidgetProvider() {
                 v.setTextViewText(NAME_IDS[i], r.name)
                 v.setTextViewText(TIME_IDS[i], formatTime(r.time))
                 // الصلاة القادمة بلون مميز
-                val color = if (r == next) 0xFFFFD54F.toInt() else 0xFFFFFFFF.toInt()
+                val color = if (r == next) 0xFFE5C158.toInt() else 0xFFFFFFFF.toInt()
                 v.setTextColor(NAME_IDS[i], color)
                 v.setTextColor(TIME_IDS[i], color)
             }

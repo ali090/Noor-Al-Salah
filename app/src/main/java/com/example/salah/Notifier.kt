@@ -86,7 +86,7 @@ object PrayerNotifier {
 
         val now = Date()
         val (rows, next) = rowsAndNext(s, now)
-        val green = 0xFF2E9E6B.toInt()
+        val green = 0xFFB8860B.toInt()
 
         val v = RemoteViews(c.packageName, R.layout.notif_prayer)
         v.setTextViewText(R.id.n_title, "${next.name} بعد")
