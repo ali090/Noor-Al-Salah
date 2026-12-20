@@ -19,6 +19,8 @@ data class Settings(
     val notify: Boolean = false,
     // إشعار دائم بشريط الإشعارات يعرض المواقيت والوقت المتبقي
     val statusBar: Boolean = true,
+    // المظهر: 0 تلقائي (حسب النظام)، 1 فاتح، 2 ليلي
+    val themeMode: Int = 2,
 ) {
     /** المكان المستخدم للحساب: موقع GPS أو المدينة المختارة. */
     fun place(): City =
@@ -53,6 +55,7 @@ object Prefs {
             adj = adj,
             notify = p.getBoolean("notify", d.notify),
             statusBar = p.getBoolean("statusBar", d.statusBar),
+            themeMode = p.getInt("themeMode", d.themeMode),
         )
     }
 
@@ -70,6 +73,7 @@ object Prefs {
             .putString("adj", s.adj.joinToString(","))
             .putBoolean("notify", s.notify)
             .putBoolean("statusBar", s.statusBar)
+            .putInt("themeMode", s.themeMode)
             .apply()
     }
 }

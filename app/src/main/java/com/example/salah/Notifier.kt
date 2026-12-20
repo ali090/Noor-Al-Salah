@@ -19,8 +19,8 @@ import java.util.Date
 
 /** جدولة تنبيه الأذان وعرض الإشعار. كله محلي: بدون Firebase ولا خدمات Google. */
 object PrayerNotifier {
-    // إذا غيّرت صوت الأذان (res/raw/adhan.mp3) بعد التثبيت، غيّر رقم النسخة هنا
-    private const val CHANNEL = "adhan_channel_v1"
+    // صوت القناة لا يتغير بعد إنشائها: إذا بدّلت res/raw/adhan.mp3 غيّر الرقم (v3...)
+    private const val CHANNEL = "adhan_channel_v2"
 
     private fun alarmPending(c: Context, name: String): PendingIntent {
         val i = Intent(c, AlarmReceiver::class.java).putExtra("name", name)
