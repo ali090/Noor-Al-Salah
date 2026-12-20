@@ -290,7 +290,7 @@ fun HomeScreen(s: Settings, modifier: Modifier = Modifier) {
         }
 
         // رقم الإصدار: إذا ما شفته يعني التطبيق المثبّت نسخة قديمة
-        Text("الإصدار 0.5", fontSize = 12.sp, color = cs.onSurfaceVariant)
+        Text("الإصدار 0.6", fontSize = 12.sp, color = cs.onSurfaceVariant)
     }
 }
 
