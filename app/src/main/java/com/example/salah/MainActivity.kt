@@ -161,6 +161,20 @@ fun App() {
                         colors = itemColors,
                     )
                     NavigationBarItem(
+                        selected = screen == "qibla",
+                        onClick = { screen = "qibla" },
+                        icon = { Text("🧭", fontSize = 22.sp) },
+                        label = { Text("القبلة") },
+                        colors = itemColors,
+                    )
+                    NavigationBarItem(
+                        selected = screen == "azkar",
+                        onClick = { screen = "azkar" },
+                        icon = { Text("📿", fontSize = 22.sp) },
+                        label = { Text("الأذكار") },
+                        colors = itemColors,
+                    )
+                    NavigationBarItem(
                         selected = screen == "settings",
                         onClick = { screen = "settings" },
                         icon = { Text("⚙️", fontSize = 22.sp) },
@@ -170,10 +184,11 @@ fun App() {
                 }
             },
         ) { inner ->
-            if (screen == "settings") {
-                SettingsScreen(settings, update, Modifier.padding(inner))
-            } else {
-                HomeScreen(settings, Modifier.padding(inner))
+            when (screen) {
+                "settings" -> SettingsScreen(settings, update, Modifier.padding(inner))
+                "qibla" -> QiblaScreen(settings, Modifier.padding(inner))
+                "azkar" -> AzkarScreen(Modifier.padding(inner))
+                else -> HomeScreen(settings, Modifier.padding(inner))
             }
         }
     }
@@ -275,7 +290,7 @@ fun HomeScreen(s: Settings, modifier: Modifier = Modifier) {
         }
 
         // رقم الإصدار: إذا ما شفته يعني التطبيق المثبّت نسخة قديمة
-        Text("الإصدار 0.4", fontSize = 12.sp, color = cs.onSurfaceVariant)
+        Text("الإصدار 0.5", fontSize = 12.sp, color = cs.onSurfaceVariant)
     }
 }
 

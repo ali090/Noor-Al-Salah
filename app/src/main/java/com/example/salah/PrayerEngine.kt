@@ -10,6 +10,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.asin
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -147,6 +148,20 @@ fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
     val a = sin(dLat / 2) * sin(dLat / 2) +
         cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
     return 2 * r * asin(sqrt(a))
+}
+
+/**
+ * اتجاه القبلة بالدرجات من الشمال الحقيقي (باتجاه عقارب الساعة).
+ * معادلة الاتجاه على الدائرة الكبرى من موقعك إلى الكعبة (21.4225, 39.8262).
+ */
+fun qiblaBearing(lat: Double, lon: Double): Double {
+    val kaabaLat = Math.toRadians(21.4225)
+    val kaabaLon = Math.toRadians(39.8262)
+    val p = Math.toRadians(lat)
+    val dLon = kaabaLon - Math.toRadians(lon)
+    val y = sin(dLon) * cos(kaabaLat)
+    val x = cos(p) * sin(kaabaLat) - sin(p) * cos(kaabaLat) * cos(dLon)
+    return (Math.toDegrees(atan2(y, x)) + 360) % 360
 }
 
 /** اسم لطيف للموقع: "موقعي (قرب دهوك)" إذا كانت أقرب مدينة بالقائمة ضمن 60 كم. */
